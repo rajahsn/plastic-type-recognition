@@ -1,0 +1,44 @@
+classes:
+  HDPE:
+    id: 0
+    aliases:
+      - hdpe
+      - high-density polyethylene
+      - high density polyethylene
+      - milk_jug
+  LDPA:
+    id: 1
+    aliases:
+      - ldpa
+      - ldpe
+      - low-density polyethylene
+      - low density polyethylene
+  Other:
+    id: 2
+    aliases:
+      - other
+      - unknown
+      - non-standard plastic
+  PET:
+    id: 3
+    aliases:
+      - pet
+      - polyethylene terephthalate
+      - plastic_bottle
+      - bottle_pet
+  PP:
+    id: 4
+    aliases:
+      - pp
+      - polypropylene
+  PS:
+    id: 5
+    aliases:
+      - ps
+      - polystyrene
+  PVC:
+    id: 6
+    aliases:
+      - pvc
+      - polyvinyl chloride
+      - vinyl

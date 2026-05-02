@@ -1,0 +1,20 @@
+experiment_name: plastic_yolov8_tuned
+model: yolov8m.pt
+data: data/processed/plastic_yolo/dataset.yaml
+epochs: 100
+imgsz: 640
+batch: 12
+optimizer: AdamW
+lr0: 0.001
+lrf: 0.01
+weight_decay: 0.0005
+patience: 25
+seed: 42
+device: auto
+project: runs/detect
+name: plastic_yolov8_tuned
+exist_ok: true
+mlflow_tracking_uri: mlruns
+tags:
+  stage: tuned
+  dataset: plastic_yolo

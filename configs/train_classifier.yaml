@@ -1,0 +1,19 @@
+experiment_name: plastic_type_classifier
+model: yolov8n-cls.pt
+source_data: data
+data: data/processed/plastic_cls
+overwrite_prepared_data: true
+epochs: 30
+imgsz: 224
+batch: 32
+optimizer: AdamW
+patience: 8
+seed: 42
+device: auto
+project: runs/classify
+name: plastic_type_classifier
+exist_ok: true
+mlflow_tracking_uri: mlruns
+tags:
+  stage: baseline
+  dataset: folder_plastic_types

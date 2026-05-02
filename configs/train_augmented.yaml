@@ -1,0 +1,17 @@
+experiment_name: plastic_yolov8_augmented
+model: yolov8s.pt
+data: data/processed/plastic_yolo/dataset.yaml
+epochs: 80
+imgsz: 640
+batch: 16
+optimizer: AdamW
+patience: 20
+seed: 42
+device: auto
+project: runs/detect
+name: plastic_yolov8_augmented
+exist_ok: true
+mlflow_tracking_uri: mlruns
+tags:
+  stage: augmented
+  dataset: plastic_yolo

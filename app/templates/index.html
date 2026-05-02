@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid px-0">
+  <header class="topbar">
+    <div>
+      <p class="eyebrow mb-1">Plastic material intelligence</p>
+      <h1 class="page-title mb-0">Plastic Type Recognition</h1>
+    </div>
+    <div class="model-pill">
+      <i class="bi bi-cpu"></i>
+      YOLOv8 classifier
+    </div>
+  </header>
+
+  <div class="workspace-grid">
+    <section class="upload-panel">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow mb-1">Input</p>
+          <h2>Analyze image</h2>
+        </div>
+        <span class="soft-badge">HDPE | LDPA | Other | PET | PP | PS | PVC</span>
+      </div>
+
+      <form method="post" action="{{ url_for('web.index') }}" enctype="multipart/form-data">
+        <label class="drop-zone" for="image" id="dropZone">
+          <input id="image" name="image" type="file" accept="image/*" required>
+          <span class="drop-icon"><i class="bi bi-cloud-arrow-up"></i></span>
+          <span class="drop-title">Drop an image here or browse</span>
+          <span class="drop-copy">JPG, PNG, WEBP, BMP, or JPEG images are supported.</span>
+          <img id="previewImage" class="preview-image d-none" alt="Selected upload preview">
+        </label>
+
+        <button class="btn btn-primary action-button" type="submit">
+          <i class="bi bi-stars"></i>
+          Recognize plastic type
+        </button>
+      </form>
+
+      {% if error %}
+        <div class="alert alert-danger mt-3">{{ error }}</div>
+      {% endif %}
+
+      <div class="note-row">
+        <i class="bi bi-shield-check"></i>
+        <span>Predictions are image-level material classes, not object bounding-box detection.</span>
+      </div>
+    </section>
+
+    <section class="results-panel">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow mb-1">Outcome</p>
+          <h2>Recognition result</h2>
+        </div>
+        {% if predictions %}
+          <span class="soft-badge success">Completed</span>
+        {% else %}
+          <span class="soft-badge">Awaiting image</span>
+        {% endif %}
+      </div>
+
+      {% if predictions %}
+        {% set primary = predictions[0] %}
+        <div class="result-summary">
+          <div>
+            <span class="summary-label">Predicted type</span>
+            <div class="summary-class">{{ primary.class_name }}</div>
+            {% if primary.recycling is defined %}
+              <div class="recycle-chip level-{{ primary.recycling.level }}">
+                <i class="bi bi-recycle"></i>
+                Code {{ primary.recycling.code }} | {{ primary.recycling.status }}
+              </div>
+            {% endif %}
+          </div>
+          <div class="confidence-ring" style="--score: {{ (primary.confidence * 100)|round(1) }}">
+            <span>{{ "%.1f"|format(primary.confidence * 100) }}%</span>
+          </div>
+        </div>
+        {% if primary.recycling is defined %}
+          <div class="recycling-card level-{{ primary.recycling.level }}">
+            <div class="recycling-icon"><i class="bi bi-recycle"></i></div>
+            <div>
+              <p class="eyebrow mb-1">Recycling guidance</p>
+              <h3>{{ primary.recycling.status }}</h3>
+              <p>{{ primary.recycling.note }}</p>
+            </div>
+          </div>
+        {% endif %}
+      {% endif %}
+
+      {% if image_url %}
+        <div class="image-comparison">
+          {% if upload_url %}
+            <figure class="image-stage">
+              <figcaption>Uploaded image</figcaption>
+              <img class="result-image" src="{{ upload_url }}" alt="Uploaded plastic item">
+            </figure>
+          {% endif %}
+          <figure class="image-stage">
+            <figcaption>Recognized output</figcaption>
+            <img class="result-image" src="{{ image_url }}" alt="Recognized plastic type">
+          </figure>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <i class="bi bi-image"></i>
+          <p>Upload a plastic image to see the recognized material type and confidence breakdown.</p>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+
+  <section class="details-panel">
+    {% if predictions %}
+      {% set primary = predictions[0] %}
+      <div class="breakdown-grid">
+        <div>
+          <div class="panel-heading compact">
+            <div>
+              <p class="eyebrow mb-1">Ranking</p>
+              <h2>Top predictions</h2>
+            </div>
+          </div>
+          <div class="rank-list">
+            {% for item in primary.top_predictions %}
+              <div class="rank-item {% if loop.first %}active{% endif %}">
+                <div class="rank-meta">
+                  <span class="rank-number">{{ loop.index }}</span>
+                  <span>
+                    <span class="rank-name">{{ item.class_name }}</span>
+                    {% if item.recycling is defined %}
+                      <small class="rank-recycle level-{{ item.recycling.level }}">Code {{ item.recycling.code }} | {{ item.recycling.status }}</small>
+                    {% endif %}
+                  </span>
+                </div>
+                <div class="rank-score">
+                  <div class="score-track">
+                    <span style="width: {{ (item.confidence * 100)|round(1) }}%"></span>
+                  </div>
+                  <strong>{{ "%.2f"|format(item.confidence * 100) }}%</strong>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div>
+          <div class="panel-heading compact">
+            <div>
+              <p class="eyebrow mb-1">Distribution</p>
+              <h2>Confidence chart</h2>
+            </div>
+          </div>
+          <div class="chart-card">
+            <canvas id="confidenceChart" height="220"></canvas>
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <div class="empty-details">
+        <div>
+          <i class="bi bi-bar-chart"></i>
+          <h2>Confidence breakdown appears here</h2>
+          <p>After recognition, the interface shows the leading material type, ranked alternatives, and a chart of model confidence.</p>
+        </div>
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const fileInput = document.getElementById("image");
+  const dropZone = document.getElementById("dropZone");
+  const previewImage = document.getElementById("previewImage");
+
+  function previewFile(file) {
+    if (!file || !file.type.startsWith("image/")) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      previewImage.src = event.target.result;
+      previewImage.classList.remove("d-none");
+      dropZone.classList.add("has-preview");
+    };
+    reader.readAsDataURL(file);
+  }
+
+  fileInput?.addEventListener("change", () => previewFile(fileInput.files[0]));
+
+  ["dragenter", "dragover"].forEach((eventName) => {
+    dropZone?.addEventListener(eventName, (event) => {
+      event.preventDefault();
+      dropZone.classList.add("is-dragging");
+    });
+  });
+
+  ["dragleave", "drop"].forEach((eventName) => {
+    dropZone?.addEventListener(eventName, (event) => {
+      event.preventDefault();
+      dropZone.classList.remove("is-dragging");
+    });
+  });
+
+  dropZone?.addEventListener("drop", (event) => {
+    const file = event.dataTransfer.files[0];
+    if (!file) return;
+    fileInput.files = event.dataTransfer.files;
+    previewFile(file);
+  });
+
+  const predictions = {{ predictions_json|default("[]")|safe }};
+  const topPredictions = predictions[0]?.top_predictions || [];
+  const chartCanvas = document.getElementById("confidenceChart");
+
+  if (chartCanvas && topPredictions.length && window.Chart) {
+    new Chart(chartCanvas, {
+      type: "bar",
+      data: {
+        labels: topPredictions.map((item) => item.class_name),
+        datasets: [{
+          label: "Confidence",
+          data: topPredictions.map((item) => Number((item.confidence * 100).toFixed(2))),
+          backgroundColor: ["#15616d", "#ff7d00", "#78290f", "#6a994e", "#5f0f40"],
+          borderRadius: 6,
+          maxBarThickness: 42
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: (context) => `${context.parsed.y}% confidence`
+            }
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            max: 100,
+            ticks: { callback: (value) => `${value}%` },
+            grid: { color: "#e8edf2" }
+          },
+          x: {
+            grid: { display: false }
+          }
+        }
+      }
+    });
+  }
+</script>
+{% endblock %}
